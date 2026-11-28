@@ -7,7 +7,7 @@ import type { Theme } from "./useTheme";
 
 const navLinks = [
   { name: "About", href: "#about", scenes: ["about"] },
-  { name: "Work", href: "#infermesh", scenes: projects.map((p) => p.id) },
+  { name: "Work", href: "#tessaroute", scenes: projects.map((p) => p.id) },
   { name: "Stack", href: "#stack", scenes: ["stack"] },
   { name: "Journey", href: "#journey", scenes: ["journey"] },
   { name: "Contact", href: "#contact", scenes: ["contact"] },

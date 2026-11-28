@@ -27,7 +27,7 @@ export const sceneColor = (s: Scene, theme: "dark" | "light") => (theme === "lig
 export const scenes: Scene[] = [
   { id: "intro", label: "Neural core", shape: "core", side: "center", color: "#9a86ff", colorLight: "#5a43d1" },
   { id: "about", label: "About", shape: "knot", side: "left", color: "#9a86ff", colorLight: "#5a43d1" },
-  { id: "infermesh", label: "Project / InferMesh", shape: "mesh", side: "left", color: "#ffb21f", colorLight: "#c27c00" },
+  { id: "tessaroute", label: "Project / Tessaroute", shape: "mesh", side: "left", color: "#ffb21f", colorLight: "#c27c00" },
   { id: "contextos", label: "Project / ContextOS", shape: "layers", side: "right", color: "#5bd1ff", colorLight: "#0a86bd" },
   { id: "cinesphere", label: "Project / CineSphere", shape: "atlas", side: "left", color: "#ff6b5b", colorLight: "#c4372a" },
   { id: "salon", label: "Project / MJ Salon", shape: "lattice", side: "right", color: "#b9ff5b", colorLight: "#4b870d" },
@@ -50,14 +50,17 @@ export const projects: {
   links: ProjectLink[];
 }[] = [
   {
-    id: "infermesh",
-    title: "InferMesh",
+    id: "tessaroute",
+    title: "Tessaroute",
     category: "LLM Gateway & Observability",
     description:
       "One API that sits in front of OpenAI, Anthropic, Gemini and Azure. If a provider fails or slows down, requests retry or switch to another one automatically. Repeated questions are answered from a cache, usage is rate-limited, and a dashboard shows what every request cost and how long it took.",
     highlights: ["248+ automated tests", "4 LLM providers", "15-page dashboard"],
     tech: ["Python", "FastAPI", "PostgreSQL", "Redis", "React"],
-    links: [{ label: "GitHub", href: "https://github.com/smit-chavda6/InferMesh" }],
+    links: [
+      { label: "Live", href: "https://tessaroute.vercel.app/" },
+      { label: "GitHub", href: "https://github.com/smit-chavda6/Tessaroute" },
+    ],
   },
   {
     id: "contextos",
