@@ -21,7 +21,13 @@ const mono = JetBrains_Mono({
   subsets: ["latin"],
 });
 
+// Absolute base for share-image URLs: the production domain on Vercel, localhost otherwise
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Smit Chavda — AI Engineer",
   description:
     "AI Engineer building generative-AI features, multi-provider LLM gateways and automated pipelines for modern web products.",
@@ -30,6 +36,7 @@ export const metadata: Metadata = {
     description: "Generative-AI features, LLM gateways and automated pipelines for modern web products.",
     type: "website",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -49,6 +56,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full font-sans">
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
         {children}
         <Analytics />
         <SpeedInsights />

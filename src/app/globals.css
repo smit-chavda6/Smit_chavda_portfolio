@@ -374,3 +374,297 @@ html.has-cursor * {
     background: linear-gradient(to bottom, var(--ink) 0%, color-mix(in srgb, var(--ink) 92%, transparent) 55%, transparent 100%);
   }
 }
+
+/* ── Accessibility ─────────────────────────────────── */
+/* In the base layer so a component's own focus style (e.g. outline-none on a field) can win */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: -60px;
+  z-index: 200;
+  padding: 10px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 999px;
+  transition: top 0.2s;
+}
+.skip-link:focus {
+  top: 16px;
+}
+
+/* ── Modals (résumé preview, command menu) ────────── */
+dialog.modal {
+  color: var(--paper);
+  box-shadow: 0 40px 120px -30px var(--shadow);
+}
+dialog.modal::backdrop {
+  background: color-mix(in srgb, var(--ink) 70%, transparent);
+  backdrop-filter: blur(6px);
+}
+/* Opacity only: a transform would make the dialog the containing block for the custom
+   cursor, which Cursor.tsx portals into the open dialog */
+dialog.modal[open] {
+  animation: modal-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes modal-in {
+  from { opacity: 0; }
+}
+
+/* ── Scene transitions ────────────────────────────── */
+.scene-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 80% 70% at 50% 50%, color-mix(in srgb, var(--fc) 22%, transparent), transparent 70%);
+  animation: scene-flash 0.9s ease-out;
+}
+@keyframes scene-flash {
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Project titles glitch once as their scene becomes active */
+.glitch {
+  position: relative;
+}
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.glitch::before { color: var(--c); }
+.glitch::after { color: var(--paper); mix-blend-mode: difference; }
+[data-scene][data-active] .glitch::before { animation: glitch-a 0.6s steps(2, end) 0.25s; }
+[data-scene][data-active] .glitch::after { animation: glitch-b 0.6s steps(2, end) 0.25s; }
+@keyframes glitch-a {
+  0% { opacity: 0.9; clip-path: inset(10% 0 60% 0); transform: translateX(-6px); }
+  25% { clip-path: inset(55% 0 20% 0); transform: translateX(5px); }
+  50% { clip-path: inset(30% 0 45% 0); transform: translateX(-3px); }
+  75% { clip-path: inset(70% 0 5% 0); transform: translateX(4px); }
+  100% { opacity: 0; clip-path: inset(0 0 100% 0); transform: none; }
+}
+@keyframes glitch-b {
+  0% { opacity: 0.6; clip-path: inset(65% 0 10% 0); transform: translateX(5px); }
+  25% { clip-path: inset(15% 0 70% 0); transform: translateX(-4px); }
+  50% { clip-path: inset(45% 0 30% 0); transform: translateX(3px); }
+  100% { opacity: 0; clip-path: inset(0 0 100% 0); transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-flash { display: none; }
+  [data-scene][data-active] .glitch::before,
+  [data-scene][data-active] .glitch::after { animation: none; }
+  dialog.modal[open] { animation: none; }
+}
+
+/* ── Ask my AI ─────────────────────────────────────── */
+/* Matrix mark reuses .matrix-cell (navbar logo); busy = faster sweep */
+.ai-matrix[data-busy] .matrix-cell {
+  animation-duration: 0.9s;
+}
+.ai-caret,
+.ai-caret-sm {
+  display: inline-block;
+  margin-left: 3px;
+  background: var(--ai);
+  animation: blink 1s step-end infinite;
+}
+.ai-caret {
+  width: 7px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.ai-caret-sm {
+  width: 5px;
+  height: 8px;
+  vertical-align: 0;
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-caret, .ai-caret-sm { animation: none; }
+}
+
+/* ── Case studies ──────────────────────────────────── */
+.case {
+  --accent: var(--c);
+}
+/* Pointer-following glow inside cards (SpotlightCard sets --mx / --my) */
+.spot-card {
+  isolation: isolate;
+}
+.spot-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--c) 14%, transparent), transparent 65%);
+}
+.spot-card:hover::before {
+  opacity: 1;
+}
+.spot-card .corner {
+  --brand: var(--c);
+}
+
+/* Architecture diagram: data flowing along each edge, hover tracing */
+.dia-flow {
+  stroke: var(--c);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 18;
+  opacity: 0.55;
+  animation: dia-flow 1.6s linear infinite;
+}
+@keyframes dia-flow {
+  to { stroke-dashoffset: -22; }
+}
+.dia-node,
+.dia-edge {
+  transition: opacity 0.3s;
+}
+.dia-node {
+  cursor: default;
+}
+.dia-node rect {
+  transition: stroke 0.3s, transform 0.3s;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dia-node.is-on rect {
+  stroke: var(--c);
+  stroke-width: 1.5;
+  transform: scale(1.04);
+}
+.dia-edge.is-on .dia-flow {
+  opacity: 1;
+  stroke-width: 2.2;
+}
+.dia-node.is-dim,
+.dia-edge.is-dim {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dia-flow { animation: none; }
+}
+
+/* Chat console: page blur behind it, with a slow drifting glow in the scene colour */
+.ai-backdrop {
+  background:
+    radial-gradient(ellipse 45% 55% at 85% 80%, color-mix(in srgb, var(--ai) 22%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ink) 55%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+.ai-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--ai) 45%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 50% 60% at 85% 80%, black, transparent 75%);
+  animation: ai-grid-drift 14s linear infinite;
+}
+@keyframes ai-grid-drift {
+  to { background-position: 22px -22px; }
+}
+
+/* Thin HUD scrollbar in the scene colour */
+/* Standard properties only where ::-webkit-scrollbar isn't supported (Firefox);
+   in Chromium they would override the custom bar below and add arrow buttons */
+@supports not selector(::-webkit-scrollbar) {
+  .ai-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ai) transparent;
+  }
+}
+.ai-scroll::-webkit-scrollbar { width: 6px; }
+.ai-scroll::-webkit-scrollbar-button { display: none; height: 0; }
+.ai-scroll::-webkit-scrollbar-track { background: transparent; }
+.ai-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ai) 70%, transparent);
+  border-radius: 0;
+}
+.ai-scroll::-webkit-scrollbar-thumb:hover { background: var(--ai); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-backdrop::after { animation: none; }
+}
+/* Phones: skip the backdrop blur (see the mobile performance block), keep the dim */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .ai-backdrop { background-color: color-mix(in srgb, var(--ink) 80%, transparent); }
+}
+
+/* Highlight chips: solid backing so they stay legible over canvases in both themes */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--ink) 88%, var(--c));
+  color: color-mix(in srgb, var(--c) 80%, var(--paper));
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.chip::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: none;
+  background: var(--c);
+}
+.chip-hover {
+  cursor: default;
+  transition: transform 0.3s, background 0.3s, color 0.3s;
+}
+.chip-hover:hover {
+  transform: translateY(-2px);
+  background: var(--c);
+  color: var(--ink);
+}
+.chip-hover:hover::before {
+  background: var(--ink);
+}
+
+/* Page scroll lock while a popup is open: native modal dialogs (send a message, command
+   menu, résumé) and the AI console. The panels' own content still scrolls. */
+html:has(dialog[open]),
+html.scroll-locked {
+  overflow: hidden;
+}
+html:has(dialog[open]) body,
+html.scroll-locked body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+/* Keep the layout from jumping sideways when the page scrollbar disappears */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Case-study header on narrow phones: logo mark only, so the controls fit beside it */
+@media (max-width: 419px) {
+  .case-logo .mark > span:last-child { display: none; }
+  .case-logo { padding-right: 6px; }
+}

@@ -1,10 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+
+// Where the cursor renders: inside the open modal <dialog> if there is one (dialogs sit in the
+// browser's top layer, above any z-index), otherwise in <body>.
+function subscribeHost(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+  return () => observer.disconnect();
+}
+const getHost = () => document.querySelector<HTMLDialogElement>("dialog[open]") ?? document.body;
 
 // HUD targeting cursor: a bracket reticle that trails the pointer and snaps
 // around interactive elements. Label comes from data-cursor="…" when present.
 export default function Cursor({ color }: { color: string }) {
+  const host = useSyncExternalStore(subscribeHost, getHost, () => null);
   const rootRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
@@ -12,7 +23,6 @@ export default function Cursor({ color }: { color: string }) {
 
   useEffect(() => {
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const root = rootRef.current!, frameEl = frameRef.current!, dot = dotRef.current!, label = labelRef.current!;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.documentElement.classList.add("has-cursor");
 
@@ -20,36 +30,58 @@ export default function Cursor({ color }: { color: string }) {
     const frame = { x: -100, y: -100, w: 30, h: 30 };
     let target: HTMLElement | null = null;
     let down = false;
+    let seen = false;
     let raf = 0;
+
+    // The elements can be re-created when the cursor moves between <body> and a dialog,
+    // so read the refs on every use instead of capturing them once.
+    const setState = () => {
+      const root = rootRef.current, label = labelRef.current;
+      if (!root || !label) return;
+      const text = target?.dataset.cursor ?? (target instanceof HTMLAnchorElement && target.target === "_blank" ? "Open" : "");
+      label.textContent = text;
+      root.dataset.mode = target ? "target" : "idle";
+      root.dataset.label = text ? "on" : "off";
+      root.dataset.down = down ? "on" : "off";
+      root.style.opacity = seen ? "1" : "0";
+    };
 
     const onMove = (e: PointerEvent) => {
       pointer.x = e.clientX;
       pointer.y = e.clientY;
-      root.style.opacity = "1";
+      if (!seen) {
+        seen = true;
+        setState();
+      }
     };
-
     const onOver = (e: PointerEvent) => {
       const el = (e.target as Element).closest<HTMLElement>("a, button, [data-cursor]");
       if (el === target) return;
       target = el;
-      const text = el?.dataset.cursor ?? (el instanceof HTMLAnchorElement && el.target === "_blank" ? "Open" : "");
-      label.textContent = text;
-      root.dataset.mode = el ? "target" : "idle";
-      root.dataset.label = text ? "on" : "off";
+      setState();
     };
-
     const onDown = () => {
       down = true;
-      root.dataset.down = "on";
+      setState();
     };
     const onUp = () => {
       down = false;
-      root.dataset.down = "off";
+      setState();
     };
-    const onLeave = () => (root.style.opacity = "0");
+    const onLeave = () => {
+      seen = false;
+      setState();
+    };
 
+    let lastRoot: HTMLDivElement | null = null;
     const loop = () => {
       raf = requestAnimationFrame(loop);
+      const root = rootRef.current, frameEl = frameRef.current, dot = dotRef.current, label = labelRef.current;
+      if (!root || !frameEl || !dot || !label) return;
+      if (root !== lastRoot) {
+        lastRoot = root;
+        setState();
+      }
       let tx: number, ty: number, tw: number, th: number;
       if (target && target.isConnected) {
         const r = target.getBoundingClientRect();
@@ -95,7 +127,9 @@ export default function Cursor({ color }: { color: string }) {
     };
   }, []);
 
-  return (
+  if (!host) return null;
+
+  return createPortal(
     <div
       ref={rootRef}
       aria-hidden
@@ -113,6 +147,7 @@ export default function Cursor({ color }: { color: string }) {
       </div>
       <div ref={dotRef} className="cursor-dot absolute left-0 top-0 h-1 w-1" />
       <div ref={labelRef} className="cursor-label absolute left-0 top-0 font-mono text-[10px] font-medium uppercase tracking-[0.18em]" />
-    </div>
+    </div>,
+    host
   );
 }

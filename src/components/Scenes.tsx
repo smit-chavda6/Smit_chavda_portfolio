@@ -1,6 +1,8 @@
 import React from "react";
 import Reveal from "./Reveal";
+import Link from "next/link";
 import CopyEmail from "./CopyEmail";
+import SendMessageButton from "./SendMessageButton";
 import { journey, profile, projects, scenes, skillGroups } from "@/lib/data";
 
 function Scene({
@@ -62,7 +64,7 @@ function Kicker({ children }: { children: React.ReactNode }) {
 
 export default function Scenes() {
   return (
-    <main>
+    <main id="main" tabIndex={-1} className="outline-none">
       {/* 01 — Intro */}
       <Scene id="intro">
         <Reveal>
@@ -125,8 +127,10 @@ export default function Scenes() {
               <Kicker>Project · {p.category}</Kicker>
             </Reveal>
             <Reveal delay={0.1}>
-              {/* Sized to the text column so long names (CONTEXTOS, MJ FAMILY SALON) never overflow */}
-              <h2 className="display mt-6 text-[min(10.5cqw,6rem)] [overflow-wrap:anywhere]">{p.title}</h2>
+              {/* Sized to the text column so long names (CONTEXTOS, UMA MAHESHWAR) never overflow */}
+              <h2 className="glitch display mt-6 text-[min(10.5cqw,6rem)] [overflow-wrap:anywhere]" data-text={p.title}>
+                {p.title}
+              </h2>
             </Reveal>
             <Reveal delay={0.2}>
               <p className="mt-6 leading-relaxed text-paper/70 md:text-lg">{p.description}</p>
@@ -137,7 +141,7 @@ export default function Scenes() {
                 {p.highlights.map((h) => (
                   <li
                     key={h}
-                    className="border border-[var(--c)]/40 bg-[var(--c)]/10 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--c)]"
+                    className="chip"
                   >
                     {h}
                   </li>
@@ -149,6 +153,16 @@ export default function Scenes() {
                 ))}
               </ul>
               <div className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
+                <Link
+                  href={`/work/${p.id}`}
+                  data-cursor="Read"
+                  className="group inline-flex items-center gap-4 font-mono text-xs uppercase tracking-[0.2em]"
+                >
+                  <span className="relative grid h-12 w-12 place-items-center rounded-full bg-[var(--c)] text-ink transition-transform duration-300 group-hover:scale-110">
+                    →
+                  </span>
+                  Case study
+                </Link>
                 {p.links.map((l) => (
                   <a
                     key={l.label}
@@ -261,6 +275,7 @@ export default function Scenes() {
         </Reveal>
         <Reveal delay={0.3} className="mt-10 flex flex-col items-center gap-8">
           <CopyEmail email={profile.email} />
+          <SendMessageButton />
           <ul className="grid w-full max-w-3xl grid-cols-1 gap-px overflow-hidden border border-paper/15 bg-paper/15 text-left sm:grid-cols-3">
             {channels.map((c) => (
               <li key={c.label}>

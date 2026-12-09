@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { profile, projects, scenes } from "@/lib/data";
 import type { Theme } from "./useTheme";
+import { openPanel, openResume } from "@/lib/ui";
 
 const navLinks = [
   { name: "About", href: "#about", scenes: ["about"] },
@@ -16,7 +17,7 @@ const navLinks = [
 const spring = { type: "spring", stiffness: 420, damping: 36 } as const;
 
 // 3×3 "neuron" matrix — a diagonal pulse sweeps through it in the scene colour
-function Logo({ color }: { color: string }) {
+export function Logo({ color }: { color: string }) {
   return (
     <span className="mark flex items-center gap-3" style={{ ["--mark" as string]: color }}>
       <span className="grid grid-cols-3 gap-[3px] border border-paper/15 bg-ink/40 p-[5px] backdrop-blur" aria-hidden>
@@ -44,7 +45,7 @@ function Logo({ color }: { color: string }) {
 }
 
 // Glowing orb tinted by the current scene
-function Orb({ color }: { color: string }) {
+export function Orb({ color }: { color: string }) {
   return (
     <span className="relative flex h-2.5 w-2.5">
       <span className="absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:animate-none" style={{ background: color }} />
@@ -69,7 +70,7 @@ function Signal() {
 }
 
 // Sun ↔ moon morph: the moon is a sun whose disc gets "bitten" by a sliding mask circle
-function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: (e: React.MouseEvent) => void }) {
+export function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: (e: React.MouseEvent) => void }) {
   const dark = theme === "dark";
   return (
     <button
@@ -139,6 +140,7 @@ export default function Navbar({
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [hover, setHover] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -155,7 +157,8 @@ export default function Navbar({
   const scene = scenes[active];
   const activeNav = navLinks.findIndex((l) => l.scenes.includes(scene.id));
   // The island shows links at the top of the page or on hover; otherwise it collapses to the scene readout
-  const expanded = !scrolled || hover;
+  // (or while it holds keyboard focus, so Tab users can reach the links)
+  const expanded = !scrolled || hover || focused;
 
   return (
     <>
@@ -187,6 +190,10 @@ export default function Navbar({
           transition={spring}
           onMouseEnter={() => setHover(true)}
           onMouseLeave={() => setHover(false)}
+          onFocus={() => setFocused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
+          }}
           aria-label="Primary"
           className="pointer-events-auto overflow-hidden border border-paper/12 bg-glass/80 shadow-[0_10px_40px_-12px_var(--shadow),inset_0_1px_0_var(--sheen)] backdrop-blur-xl"
           style={{ borderRadius: 999 }}
@@ -207,6 +214,7 @@ export default function Navbar({
                     <li key={l.href}>
                       <a
                         href={l.href}
+                        aria-current={on ? "location" : undefined}
                         className={`relative block rounded-full px-4 py-2 text-[13px] font-medium transition-colors duration-300 ${
                           on ? "text-ink" : "text-paper/60 hover:text-paper"
                         }`}
@@ -232,7 +240,10 @@ export default function Navbar({
                 animate={{ opacity: 1, filter: "blur(0px)" }}
                 exit={{ opacity: 0, filter: "blur(6px)" }}
                 transition={{ duration: 0.25 }}
-                className="flex items-center gap-3 py-2.5 pl-4 pr-3"
+                tabIndex={0}
+                role="button"
+                aria-label={`Current section: ${scene.label.replace("Project / ", "")}. Show navigation`}
+                className="flex cursor-pointer items-center gap-3 py-2.5 pl-4 pr-3"
               >
                 <Orb color={color} />
                 {scene.label.startsWith("Project / ") && (
@@ -264,9 +275,22 @@ export default function Navbar({
 
         {/* Right: actions */}
         <div className="flex items-center gap-2 md:gap-3">
+          <button
+            onClick={() => openPanel("command")}
+            data-cursor="Menu"
+            aria-label="Open command menu (Ctrl+K)"
+            className="hidden items-center gap-1.5 rounded-full border border-paper/20 bg-glass/70 px-3 py-2 font-mono text-[11px] text-paper/70 backdrop-blur-xl transition-colors hover:border-paper/50 hover:text-paper xl:flex"
+          >
+            <kbd className="font-mono">Ctrl</kbd>
+            <span className="text-paper/40">+</span>
+            <kbd className="font-mono">K</kbd>
+          </button>
           <a
             href={profile.resume}
-            target="_blank"
+            onClick={(e) => {
+              e.preventDefault();
+              openResume();
+            }}
             data-cursor="CV"
             className="hidden rounded-full px-4 py-2.5 text-[13px] font-medium text-paper/70 transition-colors hover:text-paper md:block"
           >
@@ -338,7 +362,15 @@ export default function Navbar({
                 <Orb color={color} />
                 {scene.label}
               </span>
-              <a href={profile.resume} target="_blank" className="rounded-full border border-paper/25 px-4 py-2.5 text-[13px] text-paper">
+              <a
+                href={profile.resume}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setMenuOpen(false);
+                  openResume();
+                }}
+                className="rounded-full border border-paper/25 px-4 py-2.5 text-[13px] text-paper"
+              >
                 Résumé ↗
               </a>
             </div>
