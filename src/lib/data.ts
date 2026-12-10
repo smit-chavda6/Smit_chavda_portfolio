@@ -28,7 +28,7 @@ export const scenes: Scene[] = [
   { id: "intro", label: "Neural core", shape: "core", side: "center", color: "#9a86ff", colorLight: "#5a43d1" },
   { id: "about", label: "About", shape: "knot", side: "left", color: "#9a86ff", colorLight: "#5a43d1" },
   { id: "tessaroute", label: "Project / Tessaroute", shape: "mesh", side: "left", color: "#ffb21f", colorLight: "#c27c00" },
-  { id: "contextos", label: "Project / ContextOS", shape: "layers", side: "right", color: "#5bd1ff", colorLight: "#0a86bd" },
+  { id: "contextos", label: "Project / ContextOS", shape: "contextLogo", side: "right", color: "#5bd1ff", colorLight: "#0a86bd" },
   { id: "cinesphere", label: "Project / CineSphere", shape: "atlas", side: "left", color: "#ff6b5b", colorLight: "#c4372a" },
   { id: "homedecor", label: "Project / Home Decor", shape: "wave", side: "right", color: "#b9ff5b", colorLight: "#4b870d" },
   { id: "umamaheshwar", label: "Project / Uma Maheshwar", shape: "ledger", side: "left", color: "#4ff0a8", colorLight: "#12875a" },

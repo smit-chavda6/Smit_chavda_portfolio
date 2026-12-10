@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { buildShapes } from "@/lib/shapes";
+import { SHAPE_POSED, SHAPE_TILT, buildShapes } from "@/lib/shapes";
 import { sceneColor, scenes } from "@/lib/data";
 import type { Theme } from "./useTheme";
 
@@ -173,6 +173,7 @@ export default function NeuralScene({ active, theme, color }: { active: number; 
 
     const points = new THREE.Points(geometry, material);
     const group = new THREE.Group();
+    group.rotation.order = "YXZ";
     group.add(points);
     scene.add(group);
 
@@ -284,11 +285,32 @@ export default function NeuralScene({ active, theme, color }: { active: number; 
       lastScroll = sy;
       spin *= Math.exp(-dt * 3);
 
-      if (!reduce) {
+      const tilt = SHAPE_TILT[sceneCfg.shape] ?? 0;
+      const posed = SHAPE_POSED.has(sceneCfg.shape);
+      const ease = 1 - Math.exp(-dt * 2);
+      // Logo-like shapes hold a fixed pose and only sway a little with the pointer
+      const sway = reduce ? 0 : posed ? 0.6 : 1;
+
+      if (posed) {
+        // Keep moving but stay recognisable: swing ±20° around the logo pose (the diamond looks
+        // the same every quarter turn), follow the pointer, take scroll spin, then settle back
+        const q = Math.PI / 2;
+        const t = clock.elapsedTime;
+        points.rotation.y += reduce ? 0 : spin;
+        const swing = reduce ? 0 : Math.sin(t * 0.55) * 0.35;
+        const target = Math.round(points.rotation.y / q) * q + swing + pointer.x * 0.45 * sway;
+        points.rotation.y += (target - points.rotation.y) * (reduce ? 1 : 1 - Math.exp(-dt * 1.5));
+        points.position.y = reduce ? 0 : Math.sin(t * 0.8) * 0.09; // gentle float
+      } else if (!reduce) {
+        points.position.y += (0 - points.position.y) * ease;
         points.rotation.y += dt * 0.07 + spin;
-        group.rotation.x += (pointer.y * 0.25 - group.rotation.x) * (1 - Math.exp(-dt * 2));
-        group.rotation.z += (-pointer.x * 0.12 - group.rotation.z) * (1 - Math.exp(-dt * 2));
       }
+      group.rotation.x += (tilt + pointer.y * 0.25 * sway - group.rotation.x) * (reduce ? 1 : ease);
+      // Posed shapes sit off-centre, so yaw the whole (already tilted) group to face the camera
+      // and avoid a side-on perspective skew; rotation order YXZ applies this yaw after the tilt
+      const face = posed ? Math.atan2(-group.position.x, camera.position.z) : 0;
+      group.rotation.y += (face - group.rotation.y) * (reduce ? 1 : ease);
+      group.rotation.z += (-pointer.x * 0.12 * sway - group.rotation.z) * (reduce ? 1 : ease);
 
       renderer.render(scene, camera);
     };

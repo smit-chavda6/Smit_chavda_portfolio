@@ -10,6 +10,7 @@ export type ShapeName =
   | "lattice"
   | "wave"
   | "ledger"
+  | "contextLogo"
   | "helix"
   | "galaxy"
   | "portal";
@@ -221,6 +222,56 @@ const generators: Record<ShapeName, (n: number) => Float32Array> = {
     return rotate(out, 0.25, -0.55);
   },
 
+  // ContextOS logo: three stacked rounded-diamond layers with a sphere resting in the top one
+  contextLogo(n) {
+    const out = new Float32Array(n * 3);
+    const half = 1.15, rad = 0.38; // rounded square, half side and corner radius
+    const levels = [0.62, -0.22, -1.06];
+    const holeR = 0.5; // the sphere sits in a round notch in the top layer
+    // A point on the rounded square (outline when `edge`, else inside), turned 45° into a diamond
+    const plate = (edge: boolean): [number, number] => {
+      let x: number, z: number;
+      if (edge) {
+        const t = Math.random() * 4, e = Math.floor(t), u = t - e;
+        x = e % 2 === 0 ? (u * 2 - 1) * half : e === 1 ? half : -half;
+        z = e % 2 === 0 ? (e === 0 ? half : -half) : (u * 2 - 1) * half;
+        if (Math.abs(x) > half - rad && Math.abs(z) > half - rad) {
+          const cx = Math.sign(x) * (half - rad), cz = Math.sign(z) * (half - rad);
+          const a = Math.atan2(z - cz, x - cx);
+          x = cx + Math.cos(a) * rad;
+          z = cz + Math.sin(a) * rad;
+        }
+      } else {
+        for (;;) {
+          x = rnd(-half, half);
+          z = rnd(-half, half);
+          const dx = Math.max(Math.abs(x) - (half - rad), 0), dz = Math.max(Math.abs(z) - (half - rad), 0);
+          if (dx * dx + dz * dz <= rad * rad) break;
+        }
+      }
+      const c = Math.SQRT1_2;
+      return [(x - z) * c, (x + z) * c];
+    };
+    for (let i = 0; i < n; i++) {
+      const f = i / n;
+      let p: [number, number, number];
+      if (f < 0.2) {
+        // sphere, half sunk into the top layer
+        const y = 1 - 2 * Math.random(), r = Math.sqrt(1 - y * y), a = Math.random() * TAU;
+        p = [Math.cos(a) * r * 0.46, levels[0] + 0.28 + y * 0.46, Math.sin(a) * r * 0.46];
+      } else {
+        // layers: top gets the most points; each has a crisp rim and a softer fill
+        const k = f < 0.52 ? 0 : f < 0.76 ? 1 : 2;
+        const edge = Math.random() < 0.6;
+        let xz = plate(edge);
+        if (k === 0 && !edge) while (Math.hypot(xz[0], xz[1]) < holeR) xz = plate(false);
+        p = [xz[0], levels[k] + rnd(-0.02, 0.02), xz[1]];
+      }
+      out.set(p, i * 3);
+    }
+    return out; // upright: the scene tilts it toward the camera (SHAPE_TILT) so it spins like a turntable
+  },
+
   // Double helix with rungs — the stack, layer by layer
   helix(n) {
     const out = new Float32Array(n * 3);
@@ -268,6 +319,13 @@ const generators: Record<ShapeName, (n: number) => Float32Array> = {
     return rotate(out, 0.25, -0.35);
   },
 };
+
+// Extra forward tilt (radians) the scene gives a shape's group, for shapes that must be seen
+// from above while they spin about their own vertical axis
+export const SHAPE_TILT: Partial<Record<ShapeName, number>> = { contextLogo: 0.55 };
+
+// Shapes that keep a fixed, logo-accurate pose instead of the slow spin
+export const SHAPE_POSED: ReadonlySet<ShapeName> = new Set<ShapeName>(["contextLogo"]);
 
 export function buildShapes(n: number) {
   const out = {} as Record<ShapeName, Float32Array>;
